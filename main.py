@@ -21,8 +21,9 @@ from neuronx_distributed_inference.utils.random import set_random_seed
 from neuronx_distributed_inference.utils.benchmark import create_submodule_latency_collectors, register_latency_collectors, generate_report, Benchmark
 
 # Load the baseline model 
-from neuronx_distributed_inference.models.llama import modeling_llama as baseline_llama
+from .modeling_qwen3_moe import Qwen3MoeForCausalLM as kernel_qwen
 
+from neuronx_distributed_inference.models.qwen3_moe import Qwen3MoEForCausalLM as baseline_qwen
 # Load the model for ASPLOS contest
 #from llama import NeuronLlamaForCausalLM
 import importlib
@@ -37,15 +38,14 @@ def parse_args():
 
     # ASPLOS contest specific
     parser.add_argument("--mode", choices=["evaluate_single", "evaluate_all", "validate", "generate"])
-    parser.add_argument("--llama", type=str, default="llama")
     parser.add_argument("--enable-nki", action="store_true")
     parser.add_argument("--base-latency", type=float, default=526.15)
     parser.add_argument("--base-throughput", type=float, default=134.61)
 
     # Model path
-    parser.add_argument("--model-path", type=str, default="/home/ubuntu/models/llama-3.2-1b/")
+    parser.add_argument("--model-path", type=str, default="/home/ubuntu/models/qwen3-moe/")
     parser.add_argument("--compiled-model-path", type=str,
-                        default="/home/ubuntu/traced_model/llama-3.2-1b/")
+                        default="/home/ubuntu/traced_model/qwen3-moe/")
 
     # Evaluation
     parser.add_argument("--benchmark", action="store_true")
@@ -521,8 +521,7 @@ def main():
     args.max_length = args.seq_len
     args.tol_map = "{None: (1e-5, 0.05), 1000: (1e-5, 0.03), 50: (1e-5, 0.03), 5: (1e-5, 0.03)}"
     
-    llama = importlib.import_module(args.llama)
-    base_model, _, base_generation_config = prepare_inference(baseline_llama.NeuronLlamaForCausalLM, args)
+    base_model, _, base_generation_config = prepare_inference(baseline_qwen, args)
     model, tokenizer, generation_config = prepare_inference(llama.NeuronLlamaForCausalLM, args)
 
     if args.mode == "generate":
